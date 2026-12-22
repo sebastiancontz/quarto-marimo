@@ -1,0 +1,81 @@
+---
+title: Reactive RevealJS Demos
+format:
+  revealjs:
+    history: false
+header: |
+  import marimo as mo
+---
+
+## Overview
+
+This synthetic RevealJS deck exercises two independent reactive marimo demos
+hosted on a single slide behind an initial non-demo slide.
+
+- Slide 1 introduces the deck with plain Markdown content.
+- Slide 2 hosts two independent slider-driven marimo demos in one shared app.
+- Slide 3 closes the presentation.
+
+## Reactive Demos
+
+::::: {.columns}
+
+:::: {.column width="50%"}
+
+::: {.demo-marimo}
+
+**Scale Demo**
+
+```{python .marimo}
+scale_slider = mo.ui.slider(
+    start=1,
+    stop=10,
+    step=1,
+    value=3,
+    label="Scale factor",
+)
+scale_slider
+```
+
+```{python .marimo}
+scale_total = scale_slider.value * 10
+mo.md(f"Scale total: **{scale_total}** (`{scale_slider.value} * 10`)")
+```
+
+:::
+
+::::
+
+:::: {.column width="50%"}
+
+::: {.demo-marimo}
+
+**Offset Demo**
+
+```{python .marimo}
+offset_slider = mo.ui.slider(
+    start=0,
+    stop=20,
+    step=2,
+    value=4,
+    label="Offset value",
+)
+offset_slider
+```
+
+```{python .marimo}
+offset_total = offset_slider.value + 100
+mo.md(f"Offset total: **{offset_total}** (`{offset_slider.value} + 100`)")
+```
+
+:::
+
+::::
+
+:::::
+
+## Summary
+
+Both demos share one compiled marimo app while keeping disjoint reactive
+subgraphs (`scale_slider` -> `scale_total` and `offset_slider` ->
+`offset_total`).

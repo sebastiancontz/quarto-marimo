@@ -1,0 +1,73 @@
+---
+title: Reactive VStack SVG Demo
+format:
+  revealjs:
+    history: false
+header: |
+  import marimo as mo
+---
+
+## Overview
+
+This synthetic RevealJS deck exercises hidden setup cells (`#| include: false`
+and `#| output: false`) feeding a single `.demo-marimo` cell that composes a
+slider and a reactive inline SVG via `mo.vstack(...)`.
+
+- Slide 1 introduces the deck.
+- Slide 2 defines hidden setup helpers and renders one `.demo-marimo` group.
+- Slide 3 summarizes the expected reactive behavior.
+
+## Reactive VStack Demo
+
+```{python .marimo}
+#| include: false
+def render_svg(amplitude: int) -> str:
+    bar_width = amplitude * 24
+    area = amplitude * 10
+    cx = 40 + bar_width
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" '
+        'width="320" height="120" viewBox="0 0 320 120" '
+        'role="img" aria-label="Reactive amplitude chart">'
+        '<rect x="0" y="0" width="320" height="120" rx="8" '
+        'fill="#f8fafc" stroke="#cbd5e1" />'
+        '<rect x="40" y="34" '
+        f'width="{bar_width}" height="28" rx="4" fill="#2563eb" />'
+        f'<circle cx="{cx}" cy="48" r="7" fill="#1d4ed8" />'
+        '<text x="40" y="96" font-family="sans-serif" '
+        'font-size="14" fill="#0f172a">'
+        f"Amplitude: {amplitude} | Area: {area}"
+        "</text>"
+        "</svg>"
+    )
+```
+
+```{python .marimo}
+#| output: false
+amplitude_slider = mo.ui.slider(
+    start=1,
+    stop=10,
+    step=1,
+    value=4,
+    label="Amplitude",
+)
+```
+
+::: {.demo-marimo}
+
+**Amplitude SVG Demo**
+
+```{python .marimo}
+mo.vstack([
+    amplitude_slider,
+    mo.Html(render_svg(amplitude_slider.value)),
+])
+```
+
+:::
+
+## Summary
+
+Moving the amplitude slider inside `.demo-marimo` reactively updates the inline
+SVG bar width, marker position, and numeric label (`Amplitude` and `Area`)
+using the hidden `#| include: false` helper and `#| output: false` slider cell.

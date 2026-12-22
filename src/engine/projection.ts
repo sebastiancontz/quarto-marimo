@@ -1,4 +1,5 @@
 import {
+  type CompiledMarimoCell,
   type CompiledMarimoPage,
   encodePageCellPayload,
   type MarimoPageSerializedCellPayload,
@@ -7,11 +8,94 @@ import {
 
 import type { StaticMarimoOutput } from "./process.ts";
 import { MARIMO_ELEMENT_NAME } from "../island-element.ts";
+import {
+  renderCellStaticFallbackHtml,
+  STATIC_LABEL,
+} from "../static-fallback.ts";
+
+const NOSCRIPT_DEMO_BADGE_HTML = [
+  '<noscript class="marimo-demo-noscript">',
+  '<div class="marimo-demo-toolbar marimo-demo-noscript-toolbar">',
+  '<span class="marimo-demo-status" role="status"',
+  ` data-marimo-demo-status="static">${STATIC_LABEL}</span>`,
+  "</div></noscript>",
+].join("");
 
 export function projectInteractivePage(page: CompiledMarimoPage): string[] {
-  return projectPageCellPayloads(page).map((payload) =>
-    payload ? rawHtml(renderIsland(payload)) : ""
+  const payloads = projectPageCellPayloads(page);
+  return payloads.map((payload, index) =>
+    payload ? rawHtml(renderIsland(payload, page.cells[index])) : ""
   );
+}
+
+/**
+ * Injects a `<noscript>` `Vista estática` badge right inside every top-level
+ * `.demo-marimo` Pandoc fenced div so RevealJS decks viewed with JavaScript
+ * disabled show an accessible static indicator per demo group (ignoring nested
+ * `.demo-marimo` divs and fenced code blocks).
+ */
+export function injectRevealJsNoscriptBadges(markdown: string): string {
+  const lines = markdown.split("\n");
+  const output: string[] = [];
+  const divStack: Array<{ isDemo: boolean }> = [];
+  let codeFence: { char: string; length: number } | null = null;
+
+  for (const line of lines) {
+    if (codeFence) {
+      output.push(line);
+      const closeMatch = line.match(/^[ \t]*(`{3,}|~{3,})[ \t]*$/);
+      if (
+        closeMatch &&
+        closeMatch[1][0] === codeFence.char &&
+        closeMatch[1].length >= codeFence.length
+      ) {
+        codeFence = null;
+      }
+      continue;
+    }
+
+    const fenceMatch = line.match(/^[ \t]*(`{3,}|~{3,})(.*)$/);
+    if (fenceMatch) {
+      const marker = fenceMatch[1];
+      const info = fenceMatch[2];
+      // Backtick info strings cannot contain backticks in CommonMark/Pandoc.
+      if (marker[0] !== "`" || !info.includes("`")) {
+        codeFence = { char: marker[0], length: marker.length };
+        output.push(line);
+        continue;
+      }
+    }
+
+    const closeDivMatch = line.match(/^[ \t]*(:{3,})[ \t]*$/);
+    if (closeDivMatch) {
+      if (divStack.length > 0) {
+        divStack.pop();
+      }
+      output.push(line);
+      continue;
+    }
+
+    const openDivMatch = line.match(/^[ \t]*(:{3,})[ \t]*([^\s:].*?)[ \t]*$/);
+    if (openDivMatch) {
+      const attrs = openDivMatch[2].replace(/[ \t]+:+$/, "");
+      const isDemo = hasDemoMarimoClass(attrs);
+      const insideDemo = divStack.some((entry) => entry.isDemo);
+      divStack.push({ isDemo });
+      output.push(line);
+      if (isDemo && !insideDemo) {
+        output.push("");
+        output.push("```{=html}");
+        output.push(NOSCRIPT_DEMO_BADGE_HTML);
+        output.push("```");
+        output.push("");
+      }
+      continue;
+    }
+
+    output.push(line);
+  }
+
+  return output.join("\n");
 }
 
 export async function projectStaticPage(
@@ -34,14 +118,30 @@ export function validateProjectionCount(
   }
 }
 
-function renderIsland(payload: MarimoPageSerializedCellPayload): string {
+function renderIsland(
+  payload: MarimoPageSerializedCellPayload,
+  cell?: CompiledMarimoCell,
+): string {
+  const fallback = cell ? renderCellStaticFallbackHtml(cell) : "";
+  const inner = fallback
+    ? `<noscript class="marimo-static-noscript">${fallback}</noscript>`
+    : "";
   return [
     `<${MARIMO_ELEMENT_NAME}`,
     ` data-marimo-payload="${encodePageCellPayload(payload)}"`,
     ' data-marimo-payload-encoding="base64url"',
     ' data-marimo-theme-mode="auto"',
-    `></${MARIMO_ELEMENT_NAME}>`,
+    `>${inner}</${MARIMO_ELEMENT_NAME}>`,
   ].join("");
+}
+
+function hasDemoMarimoClass(attrs: string): boolean {
+  const trimmed = attrs.trim();
+  if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+    const inner = trimmed.slice(1, -1);
+    return /(?:^|\s)\.demo-marimo(?=$|\s)/.test(inner);
+  }
+  return /^\.?demo-marimo$/.test(trimmed);
 }
 
 async function renderStaticOutput(

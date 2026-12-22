@@ -1,0 +1,82 @@
+---
+title: RevealJS History Navigation Demos
+format:
+  revealjs:
+    history: true
+    hash: true
+header: |
+  import marimo as mo
+---
+
+## Overview
+
+This synthetic RevealJS deck enables slide history (`history: true`,
+`hash: true`) to verify browser Back/Forward navigation across slides without
+reloading the marimo runtime.
+
+- Slide 1 (`#/overview`) introduces the presentation.
+- Slide 2 (`#/reactive-demos`) hosts two independent `.demo-marimo` demos.
+- Slide 3 (`#/summary`) closes the presentation.
+
+## Reactive Demos
+
+::::: {.columns}
+
+:::: {.column width="50%"}
+
+::: {.demo-marimo}
+
+**Scale Demo**
+
+```{python .marimo}
+scale_slider = mo.ui.slider(
+    start=1,
+    stop=10,
+    step=1,
+    value=3,
+    label="Scale factor",
+)
+scale_slider
+```
+
+```{python .marimo}
+scale_total = scale_slider.value * 10
+mo.md(f"Scale total: **{scale_total}** (`{scale_slider.value} * 10`)")
+```
+
+:::
+
+::::
+
+:::: {.column width="50%"}
+
+::: {.demo-marimo}
+
+**Offset Demo**
+
+```{python .marimo}
+offset_slider = mo.ui.slider(
+    start=0,
+    stop=20,
+    step=2,
+    value=4,
+    label="Offset value",
+)
+offset_slider
+```
+
+```{python .marimo}
+offset_total = offset_slider.value + 100
+mo.md(f"Offset total: **{offset_total}** (`{offset_slider.value} + 100`)")
+```
+
+:::
+
+::::
+
+:::::
+
+## Summary
+
+Browser Back and Forward across `#/overview`, `#/reactive-demos`, and
+`#/summary` must navigate slides cleanly without triggering a full-page reload.
