@@ -1,0 +1,203 @@
+---
+lang: es
+engine: marimo
+external-env: true
+format:
+  revealjs:
+    history: true
+    width: 1100
+    height: 700
+    center: true
+    slide-number: c/t
+    transition: none
+    css: cuadrados.css
+header: |
+  import marimo as mo
+---
+
+## ¿El doble o el cuádruple? {background-color="#102e40"}
+
+Un patio cuadrado tiene **3 metros de lado**. Lo ampliamos hasta que cada lado mide **6 metros**.
+
+¿Cuántas veces cabe el patio original en el nuevo?
+
+::: {.notes}
+Pide una votación antes de avanzar. Espera a que cargue Python antes de mover el control.
+:::
+
+## ¿Cuántos metros cuadrados hay?
+
+El lado pasa de 3 a 6 m. Cada baldosa ocupa 1 m².
+
+```{python .marimo}
+#| include: false
+def patio(n):
+    tiles = "".join(
+        f'<rect x="{12+34*i}" y="{318-34*(j+1)}" width="32" height="32" '
+        f'fill="{"#114963" if max(i,j)<3 else "#129580"}"/>'
+        for i in range(n) for j in range(n)
+    )
+    return mo.Html(f"""
+    <svg viewBox="0 0 840 330" width="100%" style="max-height:330px"
+         role="img" aria-label="Patio de {n} metros de lado y {n*n} metros cuadrados">
+      {tiles}
+      <g font-family="sans-serif" fill="#102e40">
+        <text x="390" y="115" font-size="32">{n} m × {n} m</text>
+        <text x="385" y="206" font-size="82" font-weight="bold">{n*n} m²</text>
+        <text x="390" y="269" font-size="23">Azul oscuro · zona original</text>
+      </g>
+    </svg>""")
+```
+
+::: {.demo-marimo}
+
+```{python .marimo}
+lado = mo.ui.slider(3, 9, step=1, value=3, label="Lado (m)", show_value=True)
+lado
+```
+
+```{python .marimo}
+n = lado.value
+patio(n)
+```
+
+:::
+
+## ¿Y la valla?
+
+Conservamos el lado del ejemplo anterior. ¿Cuánto cambia la longitud de la valla que rodea el patio?
+
+::: {.demo-marimo}
+
+```{python .marimo}
+mo.Html(f"""
+<div style="font: 30px/1.65 sans-serif;color:#102e40">
+Lado de 3 a {n} m<br>
+Valla de 12 a <b>{4*n} m</b> (×{n/3:.2f})<br>
+Superficie de 9 a <b>{n*n} m²</b> (×{n*n/9:.2f})
+</div>""")
+```
+
+:::
+
+::: {.fragment}
+**Al duplicar el lado**, la valla se duplica y la superficie se cuadruplica.
+:::
+
+## Reto de superficie
+
+Queremos un patio con **nueve veces** la superficie original. ¿Qué lado necesitamos?
+
+::: {.fragment}
+```{python .marimo}
+mo.Html(f'<div style="font: 30px sans-serif;color:#114963">Con {n} m de lado, {"¡objetivo conseguido!" if n == 9 else f"faltan {81-n*n} m² para llegar a 81 m²."}</div>')
+```
+:::
+
+::: {.notes}
+Vuelve a la segunda diapositiva, selecciona 9 y regresa al reto. Comprueba que la valla mide 36 m y que el mensaje cambia.
+:::
+
+## ¿Qué medimos? {#medidas}
+
+Al duplicar el lado, ¿crecen en la misma proporción el perímetro y el área?
+
+::: {.demo-marimo}
+
+```{python .marimo}
+magnitud = mo.ui.radio(["Perímetro", "Área"], value="Perímetro", inline=True)
+doble = mo.ui.switch(label="Duplicar el lado")
+mo.vstack([magnitud, doble])
+```
+
+```{python .marimo}
+longitud = n * (2 if doble.value else 1)
+medida = f"{4 * longitud} m" if magnitud.value == "Perímetro" else f"{longitud**2} m²"
+mo.Html(f'<p style="font: 32px sans-serif;color:#114963">Lado de {longitud} m · {magnitud.value} de {medida}</p>')
+```
+
+:::
+
+::: {.notes}
+Selecciona Área y activa el interruptor. Con un lado inicial de 3 m, el resultado pasa de 9 a 36 m². La duplicación solo afecta a esta comparación.
+:::
+
+## ¿Cuántas baldosas compramos? {#baldosas}
+
+¿Cuántas baldosas más necesitamos si reducimos su lado a la mitad?
+
+::: {.demo-marimo}
+
+```{python .marimo}
+tamano = mo.ui.dropdown(
+    {"100 cm": 100, "50 cm": 50, "25 cm": 25},
+    value="100 cm", allow_select_none=False, label="Baldosa cuadrada"
+)
+reserva = mo.ui.checkbox(label="Añadir un 10 % para roturas")
+mo.vstack([tamano, reserva])
+```
+
+```{python .marimo}
+por_fila = n * 100 // tamano.value
+base = por_fila**2
+extra = (base + 9) // 10 if reserva.value else 0
+pedido = base + extra
+mo.Html(f'<p style="font: 32px sans-serif;color:#114963">{por_fila} × {por_fila} + {extra} de reserva = <b>{pedido} baldosas</b></p>')
+```
+
+:::
+
+::: {.notes}
+Con 3 m y baldosas de 50 cm, hacen falta 36 unidades. Redondeamos la reserva hacia arriba y pedimos 40.
+:::
+
+## ¿Alcanza el presupuesto? {#coste}
+
+Disponemos de **100 €**. ¿Qué ocurre si el precio por baldosa sube de 2 a 3 €?
+
+::: {.demo-marimo}
+
+```{python .marimo}
+precio = mo.ui.number(start=1, stop=50, step=1, value=2, label="Euros por baldosa")
+precio
+```
+
+```{python .marimo}
+coste = pedido * (precio.value or 0)
+saldo = 100 - coste
+balance = f"Sobran {saldo} €" if saldo > 0 else f"Faltan {-saldo} €" if saldo < 0 else "Presupuesto exacto"
+mo.Html(f'<p style="font: 32px sans-serif;color:#114963">{pedido} baldosas · Total de {coste} € · <b>{balance}</b></p>')
+```
+
+:::
+
+::: {.notes}
+Con 40 baldosas, cambia el precio de 2 a 3 €. Pasamos de tener 20 € de sobra a necesitar 20 € más.
+:::
+
+## ¿Cuántas cajas faltan? {#cajas}
+
+El proveedor vende cajas de **10 baldosas**. ¿Podemos cubrir el pedido sin que sobre ninguna?
+
+::: {.demo-marimo}
+
+```{python .marimo}
+patio_id = mo.ui.text(label="Patio", placeholder="Ej. Norte", max_length=24, debounce=False)
+cajas = mo.ui.button(label="Añadir una caja", value=0, on_click=lambda total: total + 1)
+mo.vstack([patio_id, cajas])
+```
+
+```{python .marimo}
+from html import escape
+
+nombre = escape(patio_id.value.strip() or "Patio")
+resto = pedido - 10 * cajas.value
+resultado = f"Faltan {resto}" if resto > 0 else f"Sobran {-resto}" if resto < 0 else "Pedido exacto"
+mo.Html(f'<p style="font: 32px sans-serif;color:#114963">{nombre} · {cajas.value} cajas · {resultado}</p>')
+```
+
+:::
+
+::: {.notes}
+Escribe «Norte» y añade cuatro cajas para cubrir el pedido de 40 baldosas. Vuelve al pedido y desactiva la reserva. Al regresar aquí, muestra por qué sobran cuatro baldosas.
+:::

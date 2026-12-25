@@ -23,6 +23,7 @@ import {
 } from "./authoring.ts";
 import { writeBrowserHeader } from "./browser-assets.ts";
 import {
+  injectRevealJsNoscriptBadges,
   projectInteractivePage,
   projectStaticPage,
   validateProjectionCount,
@@ -169,7 +170,7 @@ const marimoEngineDiscovery: ExecutionEngineDiscovery = {
       validateProjectionCount(projected, marimoCells.length);
 
       let index = 0;
-      const markdown = chunks.cells
+      let markdown = chunks.cells
         .map((cell) =>
           isMarimoCell(cell)
             ? projected[index++] ?? ""
@@ -178,6 +179,9 @@ const marimoEngineDiscovery: ExecutionEngineDiscovery = {
         .join("");
       const includes: PandocIncludes = {};
       if (execution.kind === "page") {
+        if (isRevealJsFormat(options.format)) {
+          markdown = injectRevealJsNoscriptBadges(markdown);
+        }
         const extensionDir = dirname(fromFileUrl(import.meta.url));
         includes["include-in-header"] = [
           writeBrowserHeader(extensionDir, options.tempDir),
@@ -200,6 +204,14 @@ const marimoEngineDiscovery: ExecutionEngineDiscovery = {
       Promise.resolve(),
   }),
 };
+
+function isRevealJsFormat(format: ExecuteOptions["format"]): boolean {
+  return (
+    format.identifier["base-format"] === "revealjs" ||
+    format.identifier["target-format"] === "revealjs" ||
+    format.pandoc.to === "revealjs"
+  );
+}
 
 async function htmlToMarkdown(html: string): Promise<string> {
   const result = await quarto.system.pandoc(

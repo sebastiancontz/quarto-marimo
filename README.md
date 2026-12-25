@@ -20,6 +20,9 @@ document.
 Requires Quarto 1.9.20 or newer, Python 3.10 or newer, and marimo 0.23.16 or
 newer.
 
+Development and the [Reveal.js example](cuadrados.qmd) use marimo 0.26.1
+with Python 3.11 or newer. CI also tests marimo 0.23.16 on Python 3.10.
+
 ## Quick start
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and
@@ -60,6 +63,55 @@ quarto preview
 
 HTML output remains interactive in the browser. Formats such as PDF receive the
 server-rendered cell output.
+
+## Teaching with Reveal.js
+
+See the [square patio presentation](cuadrados.qmd) and its [stylesheet](cuadrados.css).
+Wrap the cells for each demonstration in a `.demo-marimo` block. The deck
+counts top-level blocks and keeps navigation available while Python loads.
+
+````markdown
+::: {.demo-marimo}
+
+:::: {.marimo-summary}
+A square with a 3 m side covers 9 m². Doubling the side gives 36 m².
+::::
+
+```{python .marimo}
+import marimo as mo
+side = mo.ui.slider(3, 6, value=3, label="Side (m)")
+side
+```
+
+```{python .marimo}
+mo.md(f"Area: **{side.value ** 2} m²**")
+```
+
+:::
+````
+
+The blue loading ring changes to a green check when ready or an amber
+warning triangle for static output. Hover over the deck indicator to see
+the count in Spanish. It disappears two seconds after all demos are ready.
+Individual demos keep their status icon. Hover over a toolbar icon for its
+Spanish label (*Reiniciar*, *Ampliar* or *Cerrar*). The labels are also
+available to screen readers. The icons require no external fonts or scripts.
+A block in *Vista estática* uses its optional `.marimo-summary` or the compiled
+output. *Reintentar* retries an embedded chart locally when possible. If the
+shared session needs a reload, a confirmation warns that values will be lost.
+
+For asynchronously drawn charts, add a CSS selector to the block, for example
+`data-marimo-ready-selector=".mark-rect path"` for an SVG Altair bar chart.
+The extension also checks open shadow roots and same-origin `srcdoc` frames.
+Choose a selector that exists only after rendering. Use
+`data-marimo-font='400 16px "PT Sans"'` to request an already declared control
+font before its slide is shown.
+
+Open the published deck with an internet connection. Once ready, the tested
+examples can continue in the same tab if the connection drops. Reloading,
+opening another tab, fetching new datasets or calling external services can
+still require a connection. [Test your deployment](CONTRIBUTING.md#browser-tests)
+before presenting.
 
 ## Cell options
 

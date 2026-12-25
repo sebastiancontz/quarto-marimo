@@ -1,0 +1,23 @@
+---
+title: Plain RevealJS Deck
+format: revealjs
+---
+
+## Overview
+
+This synthetic RevealJS presentation contains only plain Markdown slides with
+no reactive cells.
+
+- Verifies that non-marimo RevealJS decks remain unclaimed by the engine.
+- Confirms standard RevealJS rendering stays unaffected.
+
+## Static Content
+
+Key baseline checks for plain presentations:
+
+- Standard slide navigation works without extra browser assets.
+- Markdown headings, lists, and inline code (`value = 42`) render directly.
+
+## Summary
+
+This deck intentionally omits all executable cells and `.marimo` fences.

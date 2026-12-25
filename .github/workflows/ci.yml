@@ -19,6 +19,59 @@ jobs:
       - name: Lint
         run: pixi run lint
 
+  render-demo:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: prefix-dev/setup-pixi@f00437f565399d418b0acc85936d12c1fb668347 # v0.10.1
+        with:
+          pixi-version: ${{ env.PIXI_VERSION }}
+      - run: pixi run render-demo
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: demo-site
+          path: _site/demo-site/
+          if-no-files-found: error
+          retention-days: 7
+
+  test-browser:
+    needs: render-demo
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            browser: chrome
+          - os: windows-latest
+            browser: chrome
+          - os: windows-latest
+            browser: msedge
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      DEMO_BROWSER: ${{ matrix.browser }}
+      DEMO_RUNS: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: prefix-dev/setup-pixi@f00437f565399d418b0acc85936d12c1fb668347 # v0.10.1
+        with:
+          pixi-version: ${{ env.PIXI_VERSION }}
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: demo-site
+          path: _site/demo-site
+      - name: Test the site rendered on macOS
+        run: pixi run test-site
+      - name: Upload timings, screenshots and failure traces
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: playwright-${{ matrix.os }}-${{ matrix.browser }}
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 7
+
   test-ts:
     runs-on: "${{ vars.CI_RUNNER_SMALL || 'ubuntu-latest' }}"
     steps:
@@ -31,13 +84,23 @@ jobs:
 
   test-py:
     runs-on: "${{ vars.CI_RUNNER_SMALL || 'ubuntu-latest' }}"
+    strategy:
+      matrix:
+        include:
+          - python: "3.10"
+            marimo: "0.23.16"
+          - python: "3.13"
+            marimo: "0.26.1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
 
       - name: Run Python tests
-        run: uv run --with pytest pytest tests/python -v
+        run: >-
+          uv run --locked --isolated --python ${{ matrix.python }}
+          --with "marimo==${{ matrix.marimo }}" --with pytest
+          python -m pytest tests/python -v
 
   render:
     runs-on: "${{ vars.CI_RUNNER_SMALL || 'ubuntu-latest' }}"

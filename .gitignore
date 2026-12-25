@@ -39,3 +39,6 @@ result
 /docs/_extensions/
 /_extensions/marimo/assets/
 /_extensions/marimo/marimo-engine-v*.js
+
+# Playwright failure artifacts
+/test-results/

@@ -39,7 +39,7 @@ classifiers = [
 ]
 
 [dependency-groups]
-dev = ["deno>=2.8"]
+dev = ["deno>=2.8", "marimo==0.26.1; python_version >= '3.11'"]
 
 [tool.pixi.workspace]
 channels = ["conda-forge"]
@@ -55,9 +55,19 @@ render = { cmd = "make render", depends-on = ["setup"] }
 ci = "make ci"
 refresh = "./docs/scripts/update_tutorials.sh"
 test = "make test"
+install-browser = "python -m playwright install chromium"
+render-demo = "make render-demo"
+test-site = "python -m pytest tests/e2e -v --tb=short"
+test-latency = "python -m pytest tests/e2e/latency.py -sv --tb=short"
+test-motion = "python -m pytest tests/e2e/motion.py -sv --tb=short"
+test-pipeline = "python -m pytest tests/e2e/pipeline.py -sv --tb=short"
+test-browser = { cmd = "make test-browser", depends-on = ["install-browser"] }
+
+[tool.pixi.pypi-dependencies]
+playwright = "==1.65.3"
 
 [tool.pixi.dependencies]
-marimo = ">=0.23.16"
+marimo = "==0.26.1"
 pandoc = ">=3.4,<4"
 pyyaml = ">=6.0.2,<7"
 ruff = ">=0.16.1"
