@@ -1,7 +1,7 @@
 const extensionUrl = new URL(".", import.meta.url);
 const version = await extensionVersion();
 const releaseUrl = new URL(
-  `https://github.com/marimo-team/quarto-marimo/releases/download/v${version}/`,
+  `https://github.com/sebastiancontz/quarto-marimo/releases/download/v${version}/`,
 );
 const engineName = `marimo-engine-v${version}.js`;
 

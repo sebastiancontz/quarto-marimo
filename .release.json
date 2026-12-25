@@ -1,5 +1,5 @@
 {
-  "repository": "marimo-team/quarto-marimo",
+  "repository": "sebastiancontz/quarto-marimo",
   "files": [
     "_extensions/marimo/_extension.yml",
     "_extensions/marimo/python/extract.py"

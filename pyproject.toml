@@ -78,7 +78,7 @@ pytest = ">=9,<10"
 default = ["dev"]
 
 [project.urls]
-homepage = "https://github.com/marimo-team/quarto-marimo"
+homepage = "https://github.com/sebastiancontz/quarto-marimo"
 
 [tool.hatch]
 installer = "uv"

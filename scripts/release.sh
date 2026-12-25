@@ -8,4 +8,4 @@ if [[ ! "$1" =~ ^(patch|minor|major|(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0
   printf 'Expected patch, minor, major, or a stable X.Y.Z version.\n' >&2
   exit 2
 fi
-GITHUB_REPOSITORY=marimo-team/quarto-marimo exec gh release-control request "$1"
+GITHUB_REPOSITORY=sebastiancontz/quarto-marimo exec gh release-control request "$1"

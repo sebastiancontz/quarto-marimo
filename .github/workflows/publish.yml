@@ -69,7 +69,7 @@ jobs:
           files: dist/*
 
       - name: Notify release result
-        if: always()
+        if: always() && github.repository_owner == 'marimo-team'
         uses: marimo-team/internal-gh-actions/release-notification@3c6ddeb4b132541309e3c56bbca8b3605d24ecfd
         with:
           status: ${{ job.status }}

@@ -37,7 +37,7 @@ Changing the slider reruns the dependent cell in the browser.
 Install Quarto 1.9.20 or newer, then add `quarto-marimo`:
 
 ```bash
-quarto add marimo-team/quarto-marimo
+quarto add sebastiancontz/quarto-marimo
 ```
 
 ## Create a reactive page

@@ -29,7 +29,7 @@ Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and
 [Quarto](https://quarto.org/docs/get-started/), then add the extension:
 
 ```bash
-quarto add marimo-team/quarto-marimo
+quarto add sebastiancontz/quarto-marimo
 ```
 
 Create `index.qmd`:
