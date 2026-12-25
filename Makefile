@@ -1,4 +1,4 @@
-.PHONY: build browser-build engine-build docs-prepare clean-python-cache test test-ts test-py lint preview render ci clean setup
+.PHONY: build browser-build engine-build docs-prepare clean-python-cache test test-ts test-py test-browser render-demo lint preview render ci clean setup
 
 VERSION := $(shell grep '^version:' _extensions/marimo/_extension.yml | sed 's/.*: *//')
 ENGINE_ARTIFACT := dist/marimo-engine-v$(VERSION).js
@@ -84,11 +84,17 @@ test: test-ts test-py
 test-ts:
 	$(DENO) test --allow-read --allow-write --allow-env --allow-run tests
 
+render-demo: setup build
+	$(PYTHON) scripts/render_demo.py
+
+test-browser: render-demo
+	$(PYTEST) tests/e2e -v --tb=short
+
 test-py:
 	$(PYTEST) tests/python -v
 
 lint:
-	$(RUFF) check _extensions/marimo/python scripts tests/python
+	$(RUFF) check _extensions/marimo/python scripts tests/python tests/e2e
 	$(MYPY) _extensions/marimo/python
 	$(DENO) fmt --check deno.json _extensions/marimo/marimo-engine.js src tests
 	$(DENO) lint _extensions/marimo/marimo-engine.js src tests

@@ -303,9 +303,14 @@ Deno.test("partial readiness stays Cargando; groups flip alone", async () => {
   const island2a = demo2.querySelector("#host-2a marimo-island")!;
   const island2b = demo2.querySelector("#host-2b marimo-island")!;
 
+  const widget = env.document.createElement("marimo-ui-element");
+  const disabled = env.document.createElement("marimo-ui-element");
+  disabled.setAttribute("inert", "");
   // Hydrate only 1 of 2 islands in Group 1 -> must remain Cargando.
   hydrateIsland(env.document, island1a, "v026", "idle");
+  island1a.append(widget, disabled);
   await flushMutations();
+  assert(widget.hasAttribute("inert"));
   assertEquals(badge1.textContent, "Cargando");
   assertEquals(badge2.textContent, "Cargando");
 
@@ -314,6 +319,8 @@ Deno.test("partial readiness stays Cargando; groups flip alone", async () => {
   hydrateIsland(env.document, island1b, "v023", "idle");
   await flushMutations();
   assertEquals(badge1.textContent, "Lista");
+  assertFalse(widget.hasAttribute("inert"));
+  assert(disabled.hasAttribute("inert"));
   assertEquals(badge1.getAttribute("data-marimo-demo-status"), "ready");
   assertEquals(badge2.textContent, "Cargando");
   assertEquals(badge2.getAttribute("data-marimo-demo-status"), "loading");
@@ -597,4 +604,44 @@ Deno.test("shadowRoot fallback, idempotence, and destroy", async () => {
   shadowIsland.setAttribute("data-status", "running");
   await flushMutations();
   assertEquals(env.document.querySelector(".marimo-demo-status"), null);
+});
+
+Deno.test("deck progress counts groups, waits for chart output and recovers", async () => {
+  const env = createReadinessHarness(TWO_GROUPS_SSR_HTML);
+  const doc = env.document;
+  const first = doc.getElementById("demo-1")!;
+  const second = doc.getElementById("demo-2")!;
+  second.setAttribute("data-marimo-ready-selector", ".chart-ready");
+  const handle = initRevealJsDemoExpand(doc, env.window);
+  const progress = doc.querySelector(".marimo-deck-progress")!;
+  try {
+    assertStringIncludes(progress.textContent!, "0/2");
+    for (const island of doc.querySelectorAll("marimo-island")) {
+      hydrateIsland(doc, island, "v026", "idle");
+    }
+    await flushMutations();
+    assertStringIncludes(progress.textContent!, "1/2");
+    assertEquals(getStatusBadge(second).textContent, "Cargando");
+    const chart = doc.createElement("div");
+    chart.attachShadow({ mode: "open" }).innerHTML =
+      '<svg class="chart-ready"></svg>';
+    second.appendChild(chart);
+    await flushMutations();
+    assertEquals(progress.textContent, "Demostraciones listas");
+    const failure = doc.createElement("details");
+    failure.className = "marimo-island-error";
+    first.appendChild(failure);
+    await flushMutations();
+    assertEquals(progress.textContent, "1/2 · 1 en vista estática");
+    const retry = first.querySelector<HTMLButtonElement>(".marimo-demo-retry")!;
+    assertFalse(retry.hidden);
+    failure.remove();
+    await flushMutations();
+    assert(retry.hidden);
+    assertEquals(progress.textContent, "Demostraciones listas");
+  } finally {
+    handle.destroy();
+  }
+  assertEquals(doc.querySelector(".marimo-deck-progress"), null);
+  assertEquals(doc.querySelector(".marimo-demo-retry"), null);
 });

@@ -1,0 +1,16 @@
+.reveal {
+  --r-main-font: "Avenir Next", sans-serif;
+  --r-heading-font: var(--r-main-font);
+  --r-heading-color: #102e40;
+  --r-main-color: #102e40;
+  --r-main-font-size: 36px;
+  --r-heading2-size: 1.55em;
+}
+.reveal .slides section.dark h2, .reveal .slides section.dark { color: white; }
+.reveal .slides section.dark strong { color: #72e6cb; }
+.reveal .fragment strong { color: #087665; }
+
+/* Keep fallback text out of the slide while Reveal initializes. */
+.demo-marimo:not([data-marimo-demo-static]) > .marimo-summary {
+  display: none;
+}

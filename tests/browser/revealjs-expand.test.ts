@@ -974,3 +974,112 @@ Deno.test("Tab focus trap traverses open shadowRoot controls", () => {
     env.cleanup();
   }
 });
+
+Deno.test("inline slider keys reach the widget but not Reveal", () => {
+  const env = createHarness(TWO_DEMOS_DECK_HTML);
+  try {
+    const handle = initRevealJsDemoExpand(env.document, env.window);
+    const deck: string[] = [];
+    env.document.addEventListener("keydown", (e) => deck.push(e.key));
+    for (const id of ["slider-1", "radix-slider-2"]) {
+      const control = env.document.getElementById(id)!;
+      const received: string[] = [];
+      control.addEventListener("keydown", (e) => received.push(e.key));
+      const keys = ["ArrowRight", "ArrowLeft", "Home", "End"];
+      for (const key of keys) {
+        assertFalse(env.dispatch(control, "keydown", { key }).defaultPrevented);
+      }
+      assertEquals(received, keys);
+    }
+    env.dispatch(env.document.getElementById("island-1")!, "keydown", {
+      key: "ArrowRight",
+    });
+    env.dispatch(env.document.getElementById("slider-1")!, "keydown", {
+      key: "r",
+      metaKey: true,
+    });
+    assertEquals(deck, ["ArrowRight", "r"]);
+    handle.destroy();
+    env.dispatch(env.document.getElementById("slider-1")!, "keydown", {
+      key: "End",
+    });
+    assertEquals(deck.at(-1), "End");
+  } finally {
+    env.cleanup();
+  }
+});
+
+Deno.test("Reveal radio arrows select once, skip disabled options and stay on the slide", () => {
+  const env = createHarness(TWO_DEMOS_DECK_HTML);
+  try {
+    const island = env.document.getElementById("island-1")!;
+    island.innerHTML = `<div role="radiogroup">
+      <button role="radio">A</button>
+      <button role="radio" disabled>B</button>
+      <button role="radio">C</button>
+    </div>`;
+    const buttons = island.querySelectorAll("button");
+    const selected: string[] = [];
+    for (const button of buttons) {
+      button.click = () => selected.push(button.textContent!);
+    }
+    const handle = initRevealJsDemoExpand(env.document, env.window);
+    let advances = 0;
+    env.document.addEventListener("keydown", () => advances++);
+    env.dispatch(buttons[0], "keydown", { key: "ArrowRight" });
+    env.dispatch(buttons[2], "keydown", { key: "ArrowDown" });
+    env.dispatch(buttons[0], "keydown", { key: "ArrowLeft" });
+    env.dispatch(buttons[2], "keydown", { key: "ArrowUp" });
+    assertEquals(selected, ["C", "A", "C", "A"]);
+    assertEquals(advances, 0);
+    handle.destroy();
+    env.dispatch(buttons[0], "keydown", { key: "ArrowRight" });
+    assertEquals(advances, 1);
+    assertEquals(selected.length, 4);
+  } finally {
+    env.cleanup();
+  }
+});
+
+Deno.test("expanded demo allows keys only in its own external dropdown dialog", () => {
+  const env = createHarness(TWO_DEMOS_DECK_HTML);
+  const handle = initRevealJsDemoExpand(env.document, env.window);
+  try {
+    const group = env.document.getElementById("demo-1")!;
+    const shadow = env.document.getElementById("island-1")!.attachShadow({
+      mode: "open",
+    });
+    shadow.innerHTML =
+      '<button aria-expanded="true" aria-controls="menu">Forma</button>';
+    const popup = env.document.createElement("div");
+    popup.id = "menu";
+    popup.setAttribute("role", "dialog");
+    const input = env.document.createElement("input");
+    popup.appendChild(input);
+    env.document.body.appendChild(popup);
+    let overview = false;
+    env.document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") overview = true;
+    });
+    env.document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        shadow.querySelector("button")!.setAttribute("aria-expanded", "false");
+      }
+    }, true);
+    env.click(group.querySelector(".marimo-demo-expand-btn")!);
+    env.dispatch(input, "focusin");
+    for (const key of ["ArrowDown", "ArrowUp", "Enter", "Escape"]) {
+      assertFalse(env.dispatch(input, "keydown", { key }).defaultPrevented);
+    }
+    assertFalse(overview);
+    assertEquals(group.getAttribute("aria-modal"), "true");
+    shadow.querySelector("button")!.setAttribute("aria-expanded", "true");
+    popup.id = "unrelated";
+    assert(
+      env.dispatch(input, "keydown", { key: "ArrowDown" }).defaultPrevented,
+    );
+  } finally {
+    handle.destroy();
+    env.cleanup();
+  }
+});

@@ -1,3 +1,4 @@
+import { setDemoIcon } from "./revealjs-icons.ts";
 export const RESET_BTN_CLASS = "marimo-demo-reset-btn";
 
 const RESET_LABEL = "Reiniciar";
@@ -22,7 +23,7 @@ export function createResetButton(
   const button = doc.createElement("button");
   button.setAttribute("type", "button");
   button.className = RESET_BTN_CLASS;
-  button.textContent = RESET_LABEL;
+  setDemoIcon(button, "reset", RESET_LABEL);
   if (headingId) {
     button.setAttribute("aria-describedby", headingId);
   }

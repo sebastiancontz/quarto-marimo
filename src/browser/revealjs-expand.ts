@@ -1,3 +1,5 @@
+import { setDemoIcon } from "./revealjs-icons.ts";
+import { MARIMO_ELEMENT_NAME } from "../island-element.ts";
 import {
   attachGroupReadinessTracker,
   type GroupReadinessTracker,
@@ -10,6 +12,8 @@ import {
   resetDemoGroup,
   syncResetButtonState,
 } from "./revealjs-reset.ts";
+
+import { createDeckProgress, PROGRESS_STYLES } from "./revealjs-progress.ts";
 
 const STYLE_ATTR = "data-marimo-revealjs-expand";
 const INITIALIZED_ATTR = "data-marimo-expand-initialized";
@@ -52,6 +56,11 @@ const EXPAND_STYLES = `
   will-change: auto !important;
   z-index: auto !important;
   transition: none !important;
+}
+
+/* marimo mounts searchable dropdowns outside the transformed slide. */
+body:has(.${EXPANDED_CLASS}) > .marimo > [data-radix-popper-content-wrapper] {
+  z-index: 10002 !important;
 }
 
 .${BACKDROP_CLASS} {
@@ -113,11 +122,12 @@ const EXPAND_STYLES = `
 .${CLOSE_BTN_CLASS} {
   appearance: none;
   cursor: pointer;
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-  line-height: 1.25;
-  padding: 0.35rem 0.75rem;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  padding: 0;
   border-radius: 6px;
   border: 1px solid rgba(100, 116, 139, 0.45);
   background: rgba(248, 250, 252, 0.92);
@@ -162,6 +172,7 @@ const EXPAND_STYLES = `
   display: none !important;
 }
 ${READINESS_STYLES}
+${PROGRESS_STYLES}
 `;
 
 interface GroupState {
@@ -248,6 +259,28 @@ export function initRevealJsDemoExpand(
   let destroyed = false;
   let waitingForReady = false;
   let injectedStyle: HTMLStyleElement | null = null;
+  let islands: Element[] = [];
+  // Radix may remove the trigger's aria-controls during keydown capture.
+  // Identify portalled menus on focus, while their trigger is still open.
+  const popups = new WeakSet<EventTarget>();
+  const rememberPopup = (event: Event): void => {
+    const popup = (event.target as Element | null)?.closest?.(
+      '[role="dialog"][id]',
+    );
+    if (!popup || popups.has(popup)) return;
+    if (islands.some((island) => ownsPopup(island, event, targetWin))) {
+      popups.add(popup);
+    }
+  };
+  const stopPopupEscape = (event: Event): void => {
+    if (
+      (event as KeyboardEvent).key === "Escape" &&
+      event.composedPath().some((node) => popups.has(node))
+    ) {
+      event.stopPropagation();
+    }
+  };
+  let progress: ReturnType<typeof createDeckProgress> | undefined;
   const groups: GroupState[] = [];
   let active: ActiveExpansion | null = null;
 
@@ -427,6 +460,11 @@ export function initRevealJsDemoExpand(
     // dispatched outside the expanded group.
     const onWindowKeyDownCapture = (rawEvent: Event): void => {
       const event = rawEvent as KeyboardEvent;
+      // Give the active widget's portalled dialog first use of arrows,
+      // Enter and Escape, without enabling unrelated controls behind the demo.
+      if (
+        !isEventInsideGroup(event, group) && ownsPopup(group, event, targetWin)
+      ) return;
       if (event.key === "Escape" || event.key === "Esc") {
         event.preventDefault();
         event.stopPropagation();
@@ -517,7 +555,16 @@ export function initRevealJsDemoExpand(
       !hasDemoMarimoAncestor(el, slidesRoot) &&
       el.getAttribute(INITIALIZED_ATTR) !== "true"
     );
-    if (topLevelGroups.length === 0) {
+    islands = Array.from(slidesRoot.querySelectorAll(MARIMO_ELEMENT_NAME));
+    if (islands.length) {
+      targetDoc.body.addEventListener("focusin", rememberPopup, true);
+      targetDoc.body.addEventListener("keydown", stopPopupEscape);
+    }
+    for (const island of islands) {
+      island.addEventListener("keydown", onRadioKeyDown, true);
+      island.addEventListener("keydown", onControlKeyDown);
+    }
+    if (!islands.length && topLevelGroups.length === 0) {
       return;
     }
 
@@ -529,6 +576,9 @@ export function initRevealJsDemoExpand(
       injectedStyle = styleEl;
     }
 
+    if (topLevelGroups.length) {
+      progress = createDeckProgress(targetDoc, topLevelGroups.length);
+    }
     let headingCounter = 0;
     for (const group of topLevelGroups) {
       group.setAttribute(INITIALIZED_ATTR, "true");
@@ -556,7 +606,7 @@ export function initRevealJsDemoExpand(
       const expandBtn = targetDoc.createElement("button");
       expandBtn.setAttribute("type", "button");
       expandBtn.className = EXPAND_BTN_CLASS;
-      expandBtn.textContent = "Ampliar";
+      setDemoIcon(expandBtn, "expand", "Ampliar");
       expandBtn.setAttribute("aria-expanded", "false");
       if (headingId) {
         expandBtn.setAttribute("aria-describedby", headingId);
@@ -565,7 +615,7 @@ export function initRevealJsDemoExpand(
       const closeBtn = targetDoc.createElement("button");
       closeBtn.setAttribute("type", "button");
       closeBtn.className = CLOSE_BTN_CLASS;
-      closeBtn.textContent = "Cerrar";
+      setDemoIcon(closeBtn, "close", "Cerrar");
       setElementHidden(closeBtn, true);
 
       toolbar.appendChild(resetBtn);
@@ -579,6 +629,7 @@ export function initRevealJsDemoExpand(
         targetDoc,
         targetWin,
         (status) => {
+          progress?.update(group, status);
           syncResetButtonState(resetBtn, group, status === "ready");
         },
         options?.recovery,
@@ -631,6 +682,13 @@ export function initRevealJsDemoExpand(
         return;
       }
       destroyed = true;
+      targetDoc.body?.removeEventListener("focusin", rememberPopup, true);
+      targetDoc.body?.removeEventListener("keydown", stopPopupEscape);
+      for (const island of islands) {
+        island.removeEventListener("keydown", onRadioKeyDown, true);
+        island.removeEventListener("keydown", onControlKeyDown);
+      }
+      islands = [];
       if (waitingForReady) {
         waitingForReady = false;
         targetDoc.removeEventListener("DOMContentLoaded", onDomContentLoaded);
@@ -647,6 +705,7 @@ export function initRevealJsDemoExpand(
           state.heading.removeAttribute("id");
         }
       }
+      progress?.destroy();
       groups.length = 0;
       if (
         injectedStyle &&
@@ -721,8 +780,70 @@ function captureScrollSnapshots(
   return snapshots;
 }
 
+// Radix selects on focus using a document keydown listener. Reveal also
+// consumes that event, so move focus and select together before either handler.
+function onRadioKeyDown(rawEvent: Event): void {
+  const event = rawEvent as KeyboardEvent;
+  if (event.altKey || event.shiftKey || isBrowserShortcut(event)) return;
+  const step = event.key === "ArrowRight" || event.key === "ArrowDown"
+    ? 1
+    : event.key === "ArrowLeft" || event.key === "ArrowUp"
+    ? -1
+    : 0;
+  if (!step) return;
+  const target = event.composedPath()[0] as Element | undefined;
+  if (!target?.matches?.('button[role="radio"]')) return;
+  const group = target.closest('[role="radiogroup"]');
+  if (!group) return;
+  const options = Array.from(group.querySelectorAll<HTMLButtonElement>(
+    'button[role="radio"]:not([disabled]):not([aria-disabled="true"])',
+  ));
+  const index = options.findIndex((option) => option === target);
+  if (index < 0) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const next = options[(index + step + options.length) % options.length];
+  focusElement(next);
+  next.click();
+}
+
+// Let the widget handle the key first. At the island boundary the target
+// can be a shadow host, so inspect the original path before Reveal sees it.
+function onControlKeyDown(rawEvent: Event): void {
+  const event = rawEvent as KeyboardEvent;
+  if (
+    isBrowserShortcut(event) || event.key === "Escape" || event.key === "Tab"
+  ) return;
+  for (const node of event.composedPath()) {
+    if (node === event.currentTarget) break;
+    if (
+      "matches" in node && typeof node.matches === "function" &&
+      node.matches(
+        'input, textarea, select, button, [contenteditable="true"], [role="slider"], [role="combobox"], [role="spinbutton"], [role="textbox"]',
+      )
+    ) {
+      event.stopPropagation();
+      return;
+    }
+  }
+}
+
 function isBrowserShortcut(event: KeyboardEvent): boolean {
   return event.ctrlKey || event.metaKey || /^F\d+$/.test(event.key);
+}
+
+function ownsPopup(
+  group: Element,
+  event: Event,
+  win: Window | undefined,
+): boolean {
+  const target = event.target as Element | null;
+  const popup = target?.closest?.('[role="dialog"][id]');
+  if (!popup?.id) return false;
+  return getFocusableElements(group, win).some((trigger) =>
+    trigger.getAttribute("aria-expanded") === "true" &&
+    trigger.getAttribute("aria-controls") === popup.id
+  );
 }
 
 function isEventInsideGroup(event: Event, group: Element): boolean {
@@ -895,6 +1016,7 @@ function getFocusableElements(
     }
   };
 
+  if (root.shadowRoot) visit(root.shadowRoot);
   visit(root);
   return focusables;
 }

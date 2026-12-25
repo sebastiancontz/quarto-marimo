@@ -1,3 +1,4 @@
+import { setDemoIcon } from "./revealjs-icons.ts";
 import { MARIMO_ELEMENT_NAME } from "../island-element.ts";
 import {
   extractLeadingSourceBlock,
@@ -54,91 +55,93 @@ const OBSERVER_OPTIONS: MutationObserverInit = {
 };
 
 export const READINESS_STYLES = `
+.marimo-demo-retry {
+  font: 600 0.875rem/1.25 system-ui, sans-serif;
+  padding: .35rem .75rem;
+  cursor: pointer;
+  color: #102e40;
+  background: #f1f5f9;
+  border: 1px solid #94a3b8;
+  border-radius: 6px;
+}
+.demo-marimo:not([data-marimo-demo-static]) > .marimo-summary,
+.demo-marimo[data-marimo-demo-static]:has(> .marimo-summary) ${MARIMO_ELEMENT_NAME},
+.marimo-demo-retry[hidden],
 .marimo-demo-noscript {
   display: none !important;
 }
 
 .${STATUS_CLASS} {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
   margin-inline-end: auto;
-  font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1.25;
-  padding: 0.25rem 0.65rem;
-  border-radius: 9999px;
-  border: 1px solid rgba(217, 119, 6, 0.45);
-  background: rgba(254, 243, 199, 0.92);
-  color: #92400e;
-  white-space: nowrap;
   user-select: none;
 }
 
-.${STATUS_CLASS}::before {
-  content: "";
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 9999px;
-  flex: none;
-  background: #d97706;
+.marimo-demo-toolbar svg[data-marimo-icon],
+.marimo-deck-progress svg[data-marimo-icon] {
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  pointer-events: none;
 }
 
-.${STATUS_CLASS}[${STATUS_ATTR}="${STATUS_READY}"] {
-  border-color: rgba(22, 163, 74, 0.45);
-  background: rgba(220, 252, 231, 0.92);
-  color: #166534;
+.marimo-demo-toolbar .marimo-icon-label,
+.marimo-deck-progress .marimo-icon-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-.${STATUS_CLASS}[${STATUS_ATTR}="${STATUS_READY}"]::before {
-  background: #16a34a;
+.${STATUS_CLASS}, .marimo-deck-progress {
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+  border-radius: 50%;
+  background: #e0efff;
+  color: #145bb0;
 }
 
-.${STATUS_CLASS}[${STATUS_ATTR}="${STATUS_STATIC}"] {
-  border-color: rgba(100, 116, 139, 0.45);
-  background: rgba(241, 245, 249, 0.94);
-  color: #334155;
+.${STATUS_CLASS}[${STATUS_ATTR}="ready"], .marimo-deck-progress[data-state="ready"] {
+  background: #dcfce7;
+  color: #157044;
 }
 
-.${STATUS_CLASS}[${STATUS_ATTR}="${STATUS_STATIC}"]::before {
-  background: #64748b;
+.${STATUS_CLASS}[${STATUS_ATTR}="static"], .marimo-deck-progress[data-state="static"] {
+  background: #fef3c7;
+  color: #974805;
 }
 
-.quarto-dark .${STATUS_CLASS},
-.demo-marimo.quarto-dark .${STATUS_CLASS} {
-  border-color: rgba(251, 191, 36, 0.5);
-  background: rgba(120, 53, 15, 0.55);
-  color: #fde68a;
+.quarto-dark .${STATUS_CLASS}, .quarto-dark .marimo-deck-progress {
+  background: #183757;
+  color: #a5d5ff;
+}
+.quarto-dark .${STATUS_CLASS}[${STATUS_ATTR}="ready"],
+.quarto-dark .marimo-deck-progress[data-state="ready"] {
+  background: #124635;
+  color: #91edba;
+}
+.quarto-dark .${STATUS_CLASS}[${STATUS_ATTR}="static"],
+.quarto-dark .marimo-deck-progress[data-state="static"] {
+  background: #573310;
+  color: #ffda85;
 }
 
-.quarto-dark .${STATUS_CLASS}::before,
-.demo-marimo.quarto-dark .${STATUS_CLASS}::before {
-  background: #fbbf24;
+@keyframes marimo-demo-spin {
+  to { transform: rotate(360deg); }
 }
-
-.quarto-dark .${STATUS_CLASS}[${STATUS_ATTR}="${STATUS_READY}"],
-.demo-marimo.quarto-dark .${STATUS_CLASS}[${STATUS_ATTR}="${STATUS_READY}"] {
-  border-color: rgba(74, 222, 128, 0.5);
-  background: rgba(20, 83, 45, 0.55);
-  color: #bbf7d0;
-}
-
-.quarto-dark .${STATUS_CLASS}[${STATUS_ATTR}="${STATUS_READY}"]::before,
-.demo-marimo.quarto-dark .${STATUS_CLASS}[${STATUS_ATTR}="${STATUS_READY}"]::before {
-  background: #4ade80;
-}
-
-.quarto-dark .${STATUS_CLASS}[${STATUS_ATTR}="${STATUS_STATIC}"],
-.demo-marimo.quarto-dark .${STATUS_CLASS}[${STATUS_ATTR}="${STATUS_STATIC}"] {
-  border-color: rgba(148, 163, 184, 0.45);
-  background: rgba(51, 65, 85, 0.85);
-  color: #e2e8f0;
-}
-
-.quarto-dark .${STATUS_CLASS}[${STATUS_ATTR}="${STATUS_STATIC}"]::before,
-.demo-marimo.quarto-dark .${STATUS_CLASS}[${STATUS_ATTR}="${STATUS_STATIC}"]::before {
-  background: #94a3b8;
+@media (prefers-reduced-motion: no-preference) {
+  svg[data-marimo-icon="loading"] {
+    animation: marimo-demo-spin 1s linear infinite;
+  }
 }
 
 .demo-marimo[${STATIC_GROUP_ATTR}="true"] ${MARIMO_ISLAND_TAG},
@@ -274,9 +277,26 @@ export function attachGroupReadinessTracker(
   badge.setAttribute("aria-live", "polite");
   badge.setAttribute("aria-atomic", "true");
   badge.setAttribute(STATUS_ATTR, STATUS_LOADING);
-  badge.textContent = LABEL_LOADING;
+  setDemoIcon(badge, STATUS_LOADING, LABEL_LOADING);
 
   toolbar.insertBefore(badge, toolbar.firstChild);
+  const retry = doc.createElement("button");
+  retry.type = "button";
+  retry.className = "marimo-demo-retry";
+  retry.textContent = "Reintentar";
+  retry.hidden = true;
+  toolbar.insertBefore(retry, badge.nextSibling);
+  const outputSelector = group.getAttribute("data-marimo-ready-selector");
+  // Some control fonts are requested only when Reveal exposes a slide.
+  // Resolve optional fonts during startup; system fonts remain a valid fallback.
+  const font = group.getAttribute("data-marimo-font");
+  let fontStarted = false;
+  let fontTimer: number | null = null;
+  let fontDone = !font || !doc.fonts;
+  let outputTimer: number | null = null;
+  let outputStarted: number | null = null;
+  let outputRetried = false;
+  let outputReady = false;
 
   const graceMs = Math.max(
     0,
@@ -353,14 +373,17 @@ export function attachGroupReadinessTracker(
     }
     const prevStatus = currentStatus;
     currentStatus = nextStatus;
+    retry.hidden = nextStatus !== STATUS_STATIC;
     badge.setAttribute(STATUS_ATTR, nextStatus);
-    if (nextStatus === STATUS_READY) {
-      badge.textContent = LABEL_READY;
-    } else if (nextStatus === STATUS_STATIC) {
-      badge.textContent = LABEL_STATIC;
-    } else {
-      badge.textContent = LABEL_LOADING;
-    }
+    setDemoIcon(
+      badge,
+      nextStatus,
+      {
+        ready: LABEL_READY,
+        static: LABEL_STATIC,
+        loading: LABEL_LOADING,
+      }[nextStatus],
+    );
     diagnostics.recordTransition(prevStatus, nextStatus, reason);
   };
 
@@ -497,6 +520,8 @@ export function attachGroupReadinessTracker(
       group.setAttribute(STATIC_GROUP_ATTR, "true");
     }
 
+    // Authored summaries can replace embeds that need the failed resource.
+    if (group.querySelector(":scope > .marimo-summary")) return;
     for (const host of evaluation.hosts) {
       const staticHtml = resolveStaticFallback(host, capturedFallbacks);
       const existing = findDirectStaticView(host);
@@ -575,6 +600,75 @@ export function attachGroupReadinessTracker(
     }
   };
 
+  // SSR widgets can accept input before Python has subscribed to changes.
+  // Keep the output readable and only unlock controls we locked ourselves.
+  const lockedControls = new Set<Element>();
+  const unlockControls = (): void => {
+    for (const control of lockedControls) control.removeAttribute("inert");
+    lockedControls.clear();
+  };
+
+  // A cell can be idle before its chart has rendered. Same-origin srcdoc
+  // frames have independent DOMs, so host mutation observers cannot see them.
+  const outputRoots = (): ParentNode[] => {
+    const roots: ParentNode[] = [group];
+    for (const root of roots) {
+      for (const child of root.querySelectorAll("*")) {
+        if (child.shadowRoot) roots.push(child.shadowRoot);
+      }
+    }
+    return roots;
+  };
+  const outputFrames = () =>
+    outputRoots().flatMap((root) =>
+      Array.from(root.querySelectorAll<HTMLIFrameElement>("iframe[srcdoc]"))
+        .filter((frame) => !frame.closest(".marimo-demo-static-view"))
+    );
+  const checkOutput = () => {
+    if (!fontDone && font && !fontStarted) {
+      fontStarted = true;
+      const finish = () => {
+        if (fontDone || destroyed) return;
+        fontTimer = clearTimerRef(fontTimer);
+        fontDone = true;
+        evaluate();
+      };
+      fontTimer = scheduleTimer(win, finish, 3000);
+      void doc.fonts.load(font).then(finish, finish);
+    }
+    if (!outputSelector || outputReady) return fontDone;
+    const frames = outputFrames();
+    try {
+      outputReady = outputRoots().some((root) =>
+        root.querySelector(outputSelector)
+      ) ||
+        frames.some((frame) =>
+          frame.contentDocument?.querySelector(outputSelector)
+        );
+    } catch {
+      // A malformed authored selector should affect only this group.
+      stalledStatic = true;
+    }
+    if (outputReady) return fontDone;
+    outputStarted ??= Date.now();
+    const elapsed = Date.now() - outputStarted;
+    if (elapsed >= startupDeadlineMs) stalledStatic = true;
+    if (
+      !stalledStatic && !outputRetried && frames.length &&
+      elapsed >= postRecoveryWaitMs
+    ) {
+      outputRetried = true;
+      for (const frame of frames) frame.setAttribute("srcdoc", frame.srcdoc);
+    }
+    if (!stalledStatic && outputTimer === null) {
+      outputTimer = scheduleTimer(win, () => {
+        outputTimer = null;
+        evaluate();
+      }, 200);
+    }
+    return false;
+  };
+
   const evaluate = (reason?: string): void => {
     if (destroyed) {
       return;
@@ -586,16 +680,60 @@ export function attachGroupReadinessTracker(
       capturedFallbacks,
       stalledStatic,
     );
-    if (evaluation.allReady && stalledStatic) {
+    const waitingForOutput = evaluation.allReady && !checkOutput();
+    if (waitingForOutput) {
+      evaluation.status = stalledStatic || evaluation.offline
+        ? STATUS_STATIC
+        : STATUS_LOADING;
+    } else if (evaluation.allReady && stalledStatic) {
       stalledStatic = false;
+    }
+    if (evaluation.status === STATUS_LOADING) {
+      for (const root of [group, ...evaluation.shadowRoots]) {
+        for (
+          const control of root.querySelectorAll(
+            "marimo-ui-element:not([inert])",
+          )
+        ) {
+          control.setAttribute("inert", "");
+          lockedControls.add(control);
+        }
+      }
+    } else {
+      unlockControls();
     }
     syncShadowObservers(evaluation.shadowRoots);
     syncStaticPresentation(evaluation);
     applyStatus(evaluation.status, reason);
-    syncRecoveryTimers(evaluation);
+    if (waitingForOutput) clearAllTimers();
+    else syncRecoveryTimers(evaluation);
     onUpdate?.(evaluation.status);
   };
 
+  const onRetry = () => {
+    if (destroyed || currentStatus !== STATUS_STATIC) return;
+    evaluate();
+    if (currentStatus !== STATUS_STATIC) return;
+    const frames = outputSelector && !outputReady ? outputFrames() : [];
+    if (frames.length) {
+      stalledStatic = false;
+      outputStarted = null;
+      outputRetried = false;
+      for (const frame of frames) frame.setAttribute("srcdoc", frame.srcdoc);
+      evaluate();
+      return;
+    }
+    // An import failure can leave no active runtime. Reload only on
+    // explicit confirmation because the document shares one Python app.
+    if (
+      win?.confirm(
+        "Para reintentar se recargará la presentación en esta diapositiva. Se perderán los cambios en las demostraciones. ¿Continuar?",
+      )
+    ) {
+      win.location.reload();
+    }
+  };
+  retry.addEventListener("click", onRetry);
   let groupObserver: MutationObserver | null = null;
   if (ObserverCtor) {
     groupObserver = new ObserverCtor((records) => {
@@ -632,6 +770,11 @@ export function attachGroupReadinessTracker(
       }
       shadowObservers.clear();
       clearStaticPresentation();
+      unlockControls();
+      outputTimer = clearTimerRef(outputTimer);
+      fontTimer = clearTimerRef(fontTimer);
+      retry.removeEventListener("click", onRetry);
+      retry.remove();
       diagnostics.destroy();
       badge.remove();
     },

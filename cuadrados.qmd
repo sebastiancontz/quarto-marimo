@@ -1,0 +1,574 @@
+---
+lang: es
+engine: marimo
+pyproject: |
+  requires-python = ">=3.11"
+  dependencies = ["marimo==0.26.1", "altair", "plotly"]
+format:
+  revealjs:
+    # Plotly carga MathJax 3. Esta clase usa símbolos Unicode en el texto.
+    html-math-method: plain
+    history: true
+    width: 1100
+    height: 700
+    center: true
+    slide-number: c/t
+    transition: none
+    css: cuadrados.css
+    include-in-header:
+      text: |
+        <link rel="icon" href="data:,">
+        <style>
+        @keyframes ampliar-patio {
+          0% { transform: scale(1); }
+          90%, 100% { transform: scale(2); }
+        }
+        #reproduccion .ampliacion {
+          transform-origin: 42px 342px;
+          animation: ampliar-patio 6s cubic-bezier(.25, .5, .55, 1) infinite alternate paused;
+        }
+        #reproduccion.present:has(.en-marcha) .ampliacion {
+          animation-play-state: running;
+        }
+        </style>
+header: |
+  import marimo as mo
+---
+
+## ¿El doble o el cuádruple? {background-color="#102e40"}
+
+Un patio cuadrado pasa de **3 a 6 metros de lado**.
+
+```{=html}
+<svg viewBox="0 0 960 340" width="100%" role="img" aria-label="Dos cuadrados a la misma escala, de tres y seis metros de lado">
+  <g stroke="#102e40" stroke-width="3">
+    <path fill="#72e6cb" d="M120 135h135v135H120z"/>
+    <path fill="#72e6cb" d="M550 0h270v270H550z"/>
+    <path stroke="#fff" stroke-width="4" fill="none" d="M320 202h155m-22-22 22 22-22 22"/>
+  </g>
+  <g font-size="32" fill="white" text-anchor="middle">
+    <text x="187" y="316">3 m</text><text x="685" y="316">6 m</text>
+  </g>
+</svg>
+```
+
+¿Cuánto crece la superficie?
+
+::: {.notes}
+Señala primero las bases y después las alturas. Deja la pregunta abierta mientras aparece la cuadrícula.
+:::
+
+## Cada baldosa ocupa un metro cuadrado {#patio}
+
+```{python .marimo}
+#| include: false
+azul, verde, cobre = "#114963", "#087b70", "#b6471d"
+
+
+def rotulo(x, y, texto, tam=30, color=azul, ancla="start"):
+    return f'<text x="{x}" y="{y}" font-size="{tam}" fill="{color}" text-anchor="{ancla}">{texto}</text>'
+
+
+def rect(x, y, w, h, color):
+    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{color}"/>'
+
+
+def figura(contenido, descripcion):
+    return mo.Html(f"""<svg viewBox="0 0 960 380" width="100%" style="display:block;max-height:380px"
+        role="img" aria-label="{descripcion}" font-family="system-ui, sans-serif" font-weight="500">
+        {contenido}</svg>""")
+
+
+def patio(n):
+    mosaico = "".join(
+        rect(60 + i*54, 335 - (j+1)*54, 51, 51, azul if max(i,j)<3 else verde)
+        for i in range(n) for j in range(n)
+    )
+    return figura(
+        mosaico + rotulo(60+27*n, 371, f"{n} m", 28, azul, "middle")
+        + rotulo(470, 95, f"{n} filas de {n} baldosas")
+        + rotulo(465, 205, f"{n*n} m²", 88)
+        + rotulo(470, 280, "9 m² originales", 29)
+        + rotulo(470, 323, f"{n*n-9} m² nuevos", 29, verde),
+        f"Patio de {n} metros de lado y {n*n} metros cuadrados"
+    )
+```
+
+::: {.demo-marimo}
+
+:::: {.marimo-summary}
+Un patio de 3 × 3 m ocupa 9 m². Al duplicar el lado, las 6 filas de 6 baldosas ocupan 36 m².
+::::
+
+```{python .marimo}
+#| output: false
+lado = mo.ui.slider(3, 6, step=1, value=3, label="Lado (m)", show_value=True)
+```
+
+```{python .marimo}
+mo.vstack([patio(lado.value), lado])
+```
+
+:::
+
+::: {.notes}
+Espera a que aparezca la marca verde. Pasa por 4 y 5 m y termina en 6. Señala el cuadrado azul que se mantiene fijo. El verde muestra la superficie añadida.
+:::
+
+## Del cuadrado al doble de lado {#reproduccion}
+
+::: {.demo-marimo}
+
+:::: {.marimo-summary}
+Al pasar de 3 a 6 m de lado, el área aumenta de 9 a 36 m².
+::::
+
+```{python .marimo}
+mo.Html("""
+<svg class="crecimiento" viewBox="0 0 960 380" width="100%" style="display:block;max-height:380px"
+     role="img" aria-label="Un cuadrado verde crece de tres a seis metros de lado sobre el patio azul original">
+  <rect x="42" y="22" width="320" height="320" fill="none" stroke="#114963" stroke-dasharray="7 7" stroke-width="3"/>
+  <rect class="ampliacion" x="42" y="182" width="160" height="160" fill="#087b70"/>
+  <rect x="42" y="182" width="160" height="160" fill="#114963"/>
+  <path d="M42 182H362M202 22V342" stroke="white" stroke-width="4"/>
+  <g font-family="system-ui" fill="#114963">
+    <text x="122" y="275" text-anchor="middle" fill="white" font-size="32">9 m²</text>
+    <text x="440" y="122" font-size="34">El lado pasa de 3 a 6 m</text>
+    <text x="440" y="207" fill="#087b70" font-size="48">9 m² → 36 m²</text>
+    <text x="440" y="275" font-size="27">El azul conserva el área original.</text>
+  </g>
+</svg>""")
+```
+
+```{python .marimo}
+reproducir = mo.ui.switch(label="Reproducir")
+reproducir
+```
+
+```{python .marimo}
+mo.Html('<span class="en-marcha"></span>' if reproducir.value else '<span></span>')
+```
+
+:::
+
+::: {.notes}
+Activa Reproducir. Detén el crecimiento a mitad de camino para señalar las dos franjas y la esquina nueva. La animación se pausa al salir de esta diapositiva.
+:::
+
+## ¿Qué ocurre al alargar un solo lado? {#dimensiones}
+
+::: {.demo-marimo}
+
+:::: {.marimo-summary}
+Duplicar solo la base da 6 × 3 = 18 m². Duplicar también la altura da 6 × 6 = 36 m².
+::::
+
+```{python .marimo}
+#| output: false
+direccion = mo.ui.radio(["Base", "Altura", "Ambas"], value="Base", inline=True)
+referencia = mo.ui.switch(label="Marcar el patio original", value=True)
+```
+
+```{python .marimo}
+def estirar(eje, marcar):
+    ancho = 3 if eje == "Altura" else 6
+    alto = 3 if eje == "Base" else 6
+    dibujo = "".join(
+        rect(74 + i*51, 329 - (j+1)*51, 48, 48,
+             azul if marcar and i<3 and j<3 else verde)
+        for i in range(ancho) for j in range(alto)
+    )
+    return figura(
+        dibujo + rotulo(74+ancho*25.5, 363, f"{ancho} m", 26, azul, "middle")
+        + rotulo(62, 337-alto*25.5, f"{alto} m", 25, azul, "end")
+        + rotulo(465, 105, f"{ancho} m × {alto} m", 36)
+        + rotulo(460, 210, f"{ancho*alto} m²", 84)
+        + rotulo(465, 286, f"El área se multiplica por {ancho*alto//9}", 29, verde),
+        f"Patio de {ancho} por {alto} metros, área de {ancho*alto} metros cuadrados"
+    )
+
+
+mo.vstack([estirar(direccion.value, referencia.value),
+           mo.hstack([direccion, referencia], justify="start", gap=3)])
+```
+
+:::
+
+::: {.notes}
+Alterna entre Base y Altura. El rectángulo cambia de orientación y conserva sus 18 m². Pasa a Ambas. Oculta y recupera la zona azul para situar los 9 m² iniciales.
+:::
+
+## El patio original cabe cuatro veces {#copias}
+
+::: {.demo-marimo data-marimo-font='400 16px "PT Sans"'}
+
+:::: {.marimo-summary}
+Cuatro patios de 9 m² forman un cuadrado de 36 m².
+::::
+
+```{python .marimo}
+#| output: false
+copias = mo.ui.button(label="Siguiente paso", value=1, on_click=lambda k: k % 4 + 1)
+```
+
+```{python .marimo}
+def bloques(k):
+    dibujo = ""
+    for i in range(4):
+        x, y = 60 + (i%2)*170, 180 - (i//2)*170
+        color = azul if i == 0 else verde
+        dibujo += rect(x, y, 165, 165, color if i < k else "#e2eeef")
+        if i < k:
+            dibujo += rotulo(x+82, y+94, "9 m²", 34, "white", "middle")
+    return figura(
+        dibujo + rotulo(470, 102, f"{k} × 9 m²")
+        + rotulo(465, 210, f"{9*k} m²", 88)
+        + rotulo(470, 297, ["Un patio de 3 × 3 m", "Una fila completa", "Falta una esquina", "Dos filas de dos patios"][k-1], 29, verde),
+        f"Paso {k} de 4, superficie de {9*k} metros cuadrados"
+    )
+
+
+mo.vstack([bloques(copias.value), copias])
+```
+
+:::
+
+::: {.notes}
+Pulsa una vez para mostrar dos copias. La base ya mide 6 m, pero la altura sigue en 3 m. Completa la fila superior para mostrar el segundo factor de dos.
+:::
+
+## La valla y el suelo crecen a ritmos distintos {#comparacion}
+
+::: {.demo-marimo}
+
+:::: {.marimo-summary}
+Si el lado se triplica, la valla pasa de 12 a 36 m y el suelo de 9 a 81 m².
+::::
+
+```{python .marimo}
+#| output: false
+factor = mo.ui.slider(1, 3, step=1, value=2, label="Factor de escala", show_value=True)
+```
+
+```{python .marimo}
+def comparar(k):
+    dibujo = rotulo(20, 48, f"Lado de 3 m a {3*k} m", 35)
+    for y, titulo, cantidad, unidad, color in [
+        (134, "Valla", k, "12 m", cobre),
+        (282, "Suelo", k*k, "9 m²", verde),
+    ]:
+        dibujo += rotulo(20, y-18, f"{titulo} · cada tramo representa {unidad}" if titulo == "Valla" else f"{titulo} · cada bloque representa {unidad}", 27, color)
+        dibujo += "".join(rect(20+76*i, y, 71, 59, color) for i in range(cantidad))
+        dibujo += rotulo(730, y+45, f"× {cantidad}", 50, color)
+    return figura(dibujo, f"La valla se multiplica por {k} y el suelo por {k*k}")
+
+
+mo.vstack([comparar(factor.value), factor])
+```
+
+:::
+
+::: {.notes}
+Compara factores de crecimiento, no metros con metros cuadrados. Pasa de 2 a 1 y luego a 3. Con 9 m de lado hay 36 m de valla y 81 m² de suelo.
+:::
+
+## Una misma valla puede rodear más suelo {#valla}
+
+::: {.demo-marimo}
+
+:::: {.marimo-summary}
+Con 24 m de valla, un patio de 4 × 8 m tiene 32 m². Uno de 6 × 6 m tiene 36 m².
+::::
+
+```{python .marimo}
+#| output: false
+forma = mo.ui.dropdown(
+    {"10 × 2 m": 2, "9 × 3 m": 3, "8 × 4 m": 4, "7 × 5 m": 5, "6 × 6 m": 6},
+    value="10 × 2 m", allow_select_none=False, searchable=True, label="Forma del patio"
+)
+contorno = mo.ui.checkbox(label="Superponer el cuadrado")
+```
+
+```{python .marimo}
+def valla(h, comparar_cuadrado):
+    w = 12 - h
+    trama = "".join(
+        rect(30 + i*49, 330 - (j+1)*49, 46, 46, verde)
+        for i in range(w) for j in range(h)
+    )
+    trama += f'<rect x="27" y="{327-h*49}" width="{49*w+3}" height="{49*h+3}" fill="none" stroke="{cobre}" stroke-width="6"/>'
+    if comparar_cuadrado:
+        trama += f'<rect x="27" y="33" width="297" height="297" fill="none" stroke="{azul}" stroke-width="6" stroke-dasharray="12 8"/>'
+        trama += rotulo(570, 290, f"Diferencia de {36-w*h} m²", 28)
+    return figura(
+        trama + rotulo(570, 94, "24 m de valla", 36, cobre)
+        + rotulo(565, 203, f"{w*h} m²", 76, verde)
+        + rotulo(30, 370, f"{w} m × {h} m", 27),
+        f"Valla de 24 metros, patio de {w} por {h}, área de {w*h} metros cuadrados"
+    )
+
+
+mo.vstack([valla(forma.value, contorno.value),
+           mo.hstack([forma, contorno], justify="start", gap=3)])
+```
+
+:::
+
+::: {.notes}
+Activa el contorno discontinuo de referencia y recorre las formas hasta el cuadrado. La valla naranja siempre mide 24 m. Cada metro que pierde la base lo gana la altura. El área sube de 20 a 36 m².
+:::
+
+## ¿Cuánto suelo se añade entre dos tamaños? {#intervalo}
+
+::: {.demo-marimo}
+
+:::: {.marimo-summary}
+Al pasar de 3 a 6 m de lado se añaden 36 − 9 = 27 m².
+::::
+
+```{python .marimo}
+#| output: false
+limites = mo.ui.range_slider(1, 9, step=1, value=[3, 6], label="Lados (m)", show_value=True)
+```
+
+```{python .marimo}
+def diferencia(rango):
+    a, b = map(int, rango)
+    mosaico = "".join(
+        rect(38+38*i, 360-38*(j+1), 36, 36, azul if max(i,j)<a else verde)
+        for i in range(b) for j in range(b)
+    )
+    return figura(
+        mosaico + rotulo(440, 88, f"De {a} a {b} m de lado", 35)
+        + rotulo(440, 171, f"{b}² − {a}² = {b*b} − {a*a}", 42)
+        + rotulo(435, 268, f"{b*b-a*a} m²", 76, verde)
+        + rotulo(440, 320, "de superficie nueva", 30, verde),
+        f"De {a} a {b} metros se añaden {b*b-a*a} metros cuadrados"
+    )
+
+
+mo.vstack([diferencia(limites.value), limites])
+```
+
+:::
+
+::: {.notes}
+Compara los intervalos de 3 a 6 y de 6 a 9. El lado crece tres metros en ambos casos, pero la franja verde pasa de 27 a 45 m².
+:::
+
+## Las piezas del área nueva {#capas}
+
+::: {.demo-marimo}
+
+:::: {.marimo-summary}
+El cuadrado de 5 × 5 m se compone de 9 m², dos franjas de 6 m² y una esquina de 4 m².
+::::
+
+```{python .marimo}
+#| output: false
+piezas = mo.ui.multiselect(
+    ["Franja superior", "Franja lateral", "Esquina"],
+    value=["Franja superior"], label="Capas"
+)
+```
+
+```{python .marimo}
+def descomponer(activas):
+    partes = [
+        ("Original", 45, 157, 200, 200, azul, 9),
+        ("Franja superior", 45, 22, 200, 130, verde, 6),
+        ("Franja lateral", 250, 157, 130, 200, verde, 6),
+        ("Esquina", 250, 22, 130, 130, cobre, 4),
+    ]
+    dibujo = ""
+    suma = []
+    for nombre, x, y, w, h, color, area in partes:
+        visible = nombre == "Original" or nombre in activas
+        dibujo += rect(x, y, w, h, color if visible else "#e3edef")
+        if visible:
+            suma.append(area)
+            dibujo += rotulo(x+w/2, y+h/2+11, f"{area} m²", 29, "white", "middle")
+    return figura(
+        dibujo + rotulo(440, 94, "De 3 × 3 a 5 × 5 m", 35)
+        + rotulo(440, 183, " + ".join(map(str, suma)), 44)
+        + rotulo(435, 291, f"{sum(suma)} m²", 80),
+        f"Área visible de {sum(suma)} metros cuadrados"
+    )
+
+
+mo.vstack([descomponer(piezas.value), piezas])
+```
+
+:::
+
+::: {.notes}
+Añade la franja lateral y deja la esquina gris. Dos franjas suman 12 m², pero aún faltan 4 m². Añade la esquina para completar el cuadrado y explica (3 + 2)².
+:::
+
+## Cada fila nueva trae una columna {#impares}
+
+::: {.demo-marimo}
+
+:::: {.marimo-summary}
+Pasar de 5 × 5 a 6 × 6 añade 11 baldosas. La esquina se cuenta una sola vez.
+::::
+
+```{python .marimo}
+#| output: false
+orden = mo.ui.number(start=2, stop=9, step=1, value=4, label="Baldosas por lado")
+```
+
+```{python .marimo}
+def borde(n):
+    trama = "".join(
+        rect(55+i*36, 347-(j+1)*36, 33, 33, azul if max(i,j)<n-1 else verde)
+        for i in range(n) for j in range(n)
+    )
+    return figura(
+        trama + rotulo(435, 85, f"De {n-1} × {n-1} a {n} × {n}", 35)
+        + rotulo(435, 162, f"{n} arriba y {n-1} a la derecha", 29, verde)
+        + rotulo(435, 215, f"{2*n-1} baldosas nuevas", 33, verde)
+        + rotulo(430, 314, f"{(n-1)**2} + {2*n-1} = {n*n}", 56),
+        f"El cuadrado de lado {n} añade {2*n-1} baldosas al anterior"
+    )
+
+
+mo.vstack([borde(int(orden.value or 4)), orden])
+```
+
+:::
+
+::: {.notes}
+Con la flecha arriba, pasa de 4 a 5 y a 6. Señala la L verde y cuenta la esquina una sola vez. Las sucesivas ampliaciones añaden 7, 9 y 11 baldosas. Así se ve por qué la curva es cada vez más empinada.
+:::
+
+## Del dibujo a la curva {#curva}
+
+::: {.demo-marimo}
+
+:::: {.marimo-summary}
+Cuando el lado se triplica, el perímetro se multiplica por 3 y el área por 9.
+::::
+
+```{python .marimo}
+#| output: false
+escala = mo.ui.slider(1, 3, step=0.1, value=2, label="Factor de escala", show_value=True)
+```
+
+```{python .marimo}
+def curva(k):
+    def punto(x, y):
+        return f"{75+158*x},{326-32*y}"
+
+    dibujo = ""
+    for y in [1, 2, 3, 4, 9]:
+        dibujo += rect(75, 326-32*y, 474, 1, "#bfd0d4")
+        dibujo += rotulo(58, 334-32*y, f"{y}", 21, azul, "end")
+    for x in range(4):
+        dibujo += rotulo(75+158*x, 354, f"{x}", 22, azul, "middle")
+    dibujo += rotulo(313, 378, "Factor de escala", 20, azul, "middle")
+    dibujo += rect(74, 22, 2, 305, azul) + rect(75, 326, 475, 2, azul)
+    dibujo += rect(74+158*k, 326-32*k*k, 2, 32*k*k, "#849ea8")
+    for potencia, color, nombre, y in [(1, cobre, "Valla", 110), (2, verde, "Suelo", 244)]:
+        puntos = " ".join(punto(i/50, (i/50)**potencia) for i in range(151))
+        dibujo += f'<polyline points="{puntos}" stroke="{color}" stroke-width="5" fill="none"/>'
+        dibujo += f'<circle cx="{75+158*k}" cy="{326-32*k**potencia}" r="9" fill="{color}"/>'
+        valor = f"{k**potencia:.2f}".rstrip("0").rstrip(".").replace(".", ",")
+        dibujo += rotulo(615, y, f"{nombre} × {valor}", 39, color)
+        dibujo += rotulo(615, y+44, "Lineal" if potencia == 1 else "Cuadrático", 26, color)
+    return figura(dibujo, f"Factores de crecimiento del perímetro y del área al ampliar el lado por {k}")
+
+
+mo.vstack([curva(escala.value), escala])
+```
+
+:::
+
+::: {.notes}
+Empieza en 1, donde se cruzan las curvas. Desplaza despacio hasta 2 y después a 3. El eje vertical indica cuántas veces crece cada cantidad respecto a su valor original.
+:::
+
+## El cuadrado aprovecha mejor los 24 m {#altair}
+
+::: {.demo-marimo data-marimo-ready-selector=".mark-rect path"}
+
+:::: {.marimo-summary}
+Con 24 m de valla, las bases de 4 y 8 m dan 32 m². El máximo de 36 m² se alcanza con 6 × 6 m.
+::::
+
+```{python .marimo}
+from html import escape
+
+import altair as alt
+
+patios = alt.Data(values=[
+    {"Base": x, "Altura": 12-x, "area": x*(12-x)}
+    for x in range(1, 12)
+])
+barras = alt.Chart(patios).mark_bar(size=46, cornerRadiusTopLeft=5, cornerRadiusTopRight=5).encode(
+    x=alt.X("Base:Q", title="Base (m)", scale=alt.Scale(domain=[0, 12]), axis=alt.Axis(values=list(range(1,12)))),
+    y=alt.Y("area:Q", title="Área (m²)", scale=alt.Scale(domain=[0, 40])),
+    color=alt.condition(alt.datum.Base == 6, alt.value(cobre), alt.value(verde)),
+    tooltip=["Base:Q", "Altura:Q", alt.Tooltip("area:Q", title="Área (m²)")],
+).properties(width=730, height=310).configure_axis(labelFontSize=17, titleFontSize=20)
+# El marco conserva las coordenadas del puntero al escalar la diapositiva.
+# La altura fija evita depender de __resizeIframe del editor de marimo.
+grafico_html = barras.to_html(embed_options={"renderer": "svg", "actions": False})
+mo.Html(
+    '<iframe title="Superficie de los patios con 24 m de valla" '
+    f'style="width:100%;height:410px;border:0" srcdoc="{escape(grafico_html)}"></iframe>'
+)
+```
+
+:::
+
+::: {.notes}
+Pasa el puntero sobre las bases 4 y 8. Ambas dan 32 m². Destaca la barra central de 36 m² y vuelve a la figura de la valla para relacionar la simetría con el giro.
+:::
+
+## Cada metro aporta más superficie {#plotly}
+
+::: {.demo-marimo data-marimo-ready-selector=".js-plotly-plot .nsewdrag"}
+
+:::: {.marimo-summary}
+De 3 a 4 m de lado se añaden 7 m². De 7 a 8 m se añaden 15 m². El área crece con el cuadrado del lado.
+::::
+
+```{python .marimo}
+import plotly.graph_objects as go
+
+perfil = go.Figure()
+perfil.add_scatter(
+    x=list(range(1, 10)), y=[x*x for x in range(1, 10)],
+    name="Área", line=dict(color=verde, width=5), marker=dict(size=13),
+    mode="lines+markers", hovertemplate="Lado %{x} m · Área %{y} m²<extra></extra>"
+)
+perfil.update_layout(
+    width=900, height=390, template="plotly_white", margin=dict(l=75, r=40, t=20, b=65),
+    xaxis_title="Lado (m)", yaxis_title="Área (m²)", font=dict(size=19, color=azul),
+    dragmode="zoom", hovermode="closest"
+)
+mo.ui.plotly(perfil, config={"displaylogo": False, "scrollZoom": False})
+```
+
+:::
+
+::: {.notes}
+Compara los saltos de 3 a 4 m y de 8 a 9 m. Son 7 y 17 m² más. Arrastra un rectángulo para ampliar la parte final de la curva. Haz doble clic para recuperar la escala.
+:::
+
+## Duplicar el lado cuadruplica el área {background-color="#102e40"}
+
+```{=html}
+<svg viewBox="0 0 960 350" width="100%" role="img" aria-label="Cuatro patios de nueve metros cuadrados forman uno de treinta y seis">
+  <path fill="#286482" d="M45 177h150v150H45z"/>
+  <path fill="#087b70" d="M45 20h150v150H45zM202 20h150v150H202zM202 177h150v150H202z"/>
+  <g fill="white" font-size="33" text-anchor="middle">
+    <text x="120" y="107">9 m²</text><text x="277" y="107">9 m²</text>
+    <text x="120" y="265">9 m²</text><text x="277" y="265">9 m²</text>
+  </g>
+  <text x="436" y="110" fill="white" font-size="37">Valla de 12 a 24 m</text>
+  <text x="436" y="208" fill="#72e6cb" font-size="43">Suelo de 9 a 36 m²</text>
+  <text x="436" y="280" fill="white" font-size="29">El doble de filas y de columnas.</text>
+</svg>
+```
